@@ -587,6 +587,7 @@ async function connectGuiPanel(panelIndex) {
         const RFB = (await import('/static/js/novnc/core/rfb.js')).default;
         const wsUrl = 'ws://' + window.location.hostname + ':' + data.display.ws_port;
         
+        console.log('Connecting to VNC at:', wsUrl);
         body.innerHTML = '';
         const rfb = new RFB(body, wsUrl, { scaleViewport: true, resizeSession: false });
         
@@ -594,8 +595,15 @@ async function connectGuiPanel(panelIndex) {
             console.log('Panel ' + (panelIndex + 1) + ' connected to :' + displayNum);
             titleSpan.textContent = ':' + displayNum + ' ✓';
         });
-        rfb.addEventListener('disconnect', () => {
+        rfb.addEventListener('disconnect', (e) => {
+            console.log('Panel ' + (panelIndex + 1) + ' disconnected:', e.detail);
             titleSpan.textContent = ':' + displayNum + ' (disconnected)';
+        });
+        rfb.addEventListener('securityfailure', (e) => {
+            console.error('Security failure:', e.detail);
+        });
+        rfb.addEventListener('credentialsrequired', (e) => {
+            console.log('Credentials required:', e.detail);
         });
         
         state.guiPanels[panelIndex].rfb = rfb;

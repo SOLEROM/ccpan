@@ -646,6 +646,7 @@ export default class RFB extends EventTargetMixin {
     }
 
     _socketClose(e) {
+        console.log("[RFB] _socketClose event:", e);
         Log.Debug("WebSocket on-close event");
         let msg = "";
         if (e.code) {
@@ -1004,6 +1005,7 @@ export default class RFB extends EventTargetMixin {
          * We don't check connection status or viewOnly here as the
          * mouse events might be used to control the viewport
          */
+        console.log('[RFB] _handleMouse:', ev.type, 'connectionState:', this._rfbConnectionState);
 
         if (ev.type === 'click') {
             /*
@@ -1128,11 +1130,16 @@ export default class RFB extends EventTargetMixin {
     }
 
     _sendMouse(x, y, mask) {
+        console.log('[RFB] _sendMouse:', x, y, mask, 'connectionState:', this._rfbConnectionState);
         if (this._rfbConnectionState !== 'connected') { return; }
         if (this._viewOnly) { return; } // View only, skip mouse events
 
-        RFB.messages.pointerEvent(this._sock, this._display.absX(x),
-                                  this._display.absY(y), mask);
+        try {
+            RFB.messages.pointerEvent(this._sock, this._display.absX(x),
+                                      this._display.absY(y), mask);
+        } catch (e) {
+            console.error('[RFB] Error in pointerEvent:', e);
+        }
     }
 
     _handleWheel(ev) {
@@ -2138,17 +2145,10 @@ export default class RFB extends EventTargetMixin {
     _sendEncodings() {
         const encs = [];
 
-        // In preference order
+        // In preference order - only use uncompressed encodings
         encs.push(encodings.encodingCopyRect);
-        // Only supported with full depth support
-        if (this._fbDepth == 24) {
-            encs.push(encodings.encodingTight);
-            encs.push(encodings.encodingTightPNG);
-            encs.push(encodings.encodingZRLE);
-            encs.push(encodings.encodingJPEG);
-            encs.push(encodings.encodingHextile);
-            encs.push(encodings.encodingRRE);
-        }
+        encs.push(encodings.encodingHextile);
+        encs.push(encodings.encodingRRE);
         encs.push(encodings.encodingRaw);
 
         // Psuedo-encoding settings
